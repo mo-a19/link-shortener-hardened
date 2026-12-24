@@ -1,38 +1,59 @@
-import { Suspense } from "react";
-
-import { Heading } from "~/components/ui/heading";
-import { Loader } from "~/components/ui/loader";
-import { CustomLink } from "~/components/links/custom-link";
-import { CustomLinkButton } from "~/components/links/custom-link-button";
+import { LinkCard } from "~/components/links/link-card";
 import { LinkForm } from "~/components/links/link-form";
-import { LinkList } from "~/components/links/link-list";
+import { listLinks } from "~/server/links";
+import { baseUrl, getOwner } from "~/server/visitor";
 
-export default function Home() {
+const ERRORS: Record<string, string> = {
+  OAuthAccountNotLinked:
+    "This email already has an account. Sign in the way you did the first time.",
+  Verification: "This sign-in link was used already, or its time is over.",
+};
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) {
+  const { error } = await searchParams;
+  const owner = await getOwner();
+  const links = await listLinks(owner);
+  const signedIn = Boolean(owner.userId);
+
   return (
-    <div className="flex flex-col items-center">
+    <div className="mx-auto flex max-w-md flex-col gap-4">
       <div className="my-10 space-y-2 text-center">
-        <Heading variant="h1" className="text-3xl sm:text-4xl" isFirstBlock>
-          Free URL Shortener
-        </Heading>
-        <Heading
-          variant="h2"
-          className="text-xl sm:text-2xl text-muted-foreground"
-        >
-          Cut It is a free open source tool to generate short links
-        </Heading>
+        <h1 className="text-balance text-3xl font-bold sm:text-4xl">
+          Short links, made simple
+        </h1>
+        <p className="text-lg text-muted-foreground">
+          Paste a long address. Share the short one.
+        </p>
       </div>
-      <div className="flex items-center w-full max-w-md flex-col gap-4">
-        <LinkForm
-          renderCustomLink={
-            <Suspense fallback={<CustomLinkButton disabled />}>
-              <CustomLink />
-            </Suspense>
-          }
-        />
-        <Suspense fallback={<Loader size="4xl" className="my-20" />}>
-          <LinkList />
-        </Suspense>
-      </div>
+      {error && (
+        <p role="alert" className="rounded-lg border border-destructive p-3">
+          {ERRORS[String(error)] ??
+            "Signing in did not work. Please try again."}
+        </p>
+      )}
+      <LinkForm signedIn={signedIn} />
+      <ul className="flex flex-col gap-2" aria-label="Your links">
+        {links.map((link) => (
+          <li key={link.slug}>
+            <LinkCard link={link} baseUrl={baseUrl()} signedIn={signedIn} />
+          </li>
+        ))}
+      </ul>
+      {links.length === 0 && (
+        <p className="py-10 text-center text-sm text-muted-foreground">
+          You have no links yet.
+        </p>
+      )}
+      {!signedIn && links.length > 0 && (
+        <p className="px-4 text-xs text-muted-foreground">
+          Links made without an account stop after 24 hours. Sign in to keep and
+          edit them.
+        </p>
+      )}
     </div>
   );
 }

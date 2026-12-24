@@ -1,19 +1,16 @@
 import "~/styles/globals.css";
 
-import { Analytics } from "@vercel/analytics/react";
+import { type Metadata } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 
-import { Toaster } from "~/components/ui/sonner";
-import { Footer } from "~/components/layout/footer";
-import { Header } from "~/components/layout/header";
+import { Header } from "~/components/header";
 import { Providers } from "~/components/providers";
+import { Toaster } from "~/components/ui/sonner";
 
-export const metadata = {
-  title: "Cut it",
-  description:
-    "Open-source tool to generate short links. With a user-friendly interface and robust functionality, Cut It makes it easy to share and manage links.",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+export const metadata: Metadata = {
+  title: "Snip: short links",
+  description: "Make short links, edit them later and count the clicks.",
 };
 
 export default function RootLayout({
@@ -22,17 +19,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`font-sans ${GeistSans.variable} ${GeistMono.variable} flex min-h-screen flex-col`}
       >
         <Providers>
           <Header />
-          <main className="mx-auto max-w-5xl flex-1 px-4">{children}</main>
-          <Footer />
+          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16">
+            {children}
+          </main>
           <Toaster />
         </Providers>
-        <Analytics />
       </body>
     </html>
   );
