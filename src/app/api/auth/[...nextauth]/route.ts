@@ -1,6 +1,10 @@
-import { authOptions } from "~/server/auth";
 import NextAuth from "next-auth";
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-const handler = NextAuth(authOptions);
+import { authOptions } from "~/server/auth";
+
+const handler = NextAuth(authOptions) as (
+  request: Request,
+  context: { params: Promise<{ nextauth: string[] }> },
+) => Promise<Response>;
+
 export { handler as GET, handler as POST };

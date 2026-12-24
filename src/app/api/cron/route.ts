@@ -1,20 +1,16 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { deleteExpiredLinks } from "~/server/api/link";
-import { deleteExpiredUserLinks } from "~/server/api/user-link";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { type NextRequest } from "next/server";
 
-function isAuthorized(req: NextRequest): boolean {
-  return (
-    req.headers.get("Authorization") === `Bearer ${process.env.CRON_SECRET}`
-  );
-}
+import { cleanUp } from "~/server/links";
 
-export async function GET(req: NextRequest) {
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-  }
+const hash = (text: string) => createHash("sha256").update(text).digest();
 
-  await deleteExpiredUserLinks();
-  await deleteExpiredLinks();
-
-  return NextResponse.json({ message: "success" });
+export async function GET(request: NextRequest) {
+  const secret = process.env.CRON_SECRET;
+  const given = request.headers.get("authorization") ?? "";
+  // Without a secret in the settings nobody may run this.
+  if (!secret || !timingSafeEqual(hash(given), hash(`Bearer ${secret}`)))
+    return Response.json({ message: "Unauthorized" }, { status: 401 });
+  await cleanUp();
+  return Response.json({ message: "Done" });
 }
