@@ -1,70 +1,66 @@
-# [Cut It](https://cutit.vercel.app/)
+# Snip: a link shortener
 
-[![Skateshop](./public/images/screenshot.png)](https://cutit.vercel.app/)
+Paste a long address and share a short one. Guests can start without an account. People who sign in choose their own short names, edit links later and see the clicks. Every link has a QR code.
 
-Cut It is a free open source tool to generate short links
-. With a user-friendly interface and robust functionality, Cut It makes it easy to share and manage shortened links.
+**Stack:** Next.js 16, React 19, TypeScript, Drizzle ORM, SQLite or Turso, NextAuth, Tailwind CSS, Vitest.
 
-This project inspired by [Dub](https://dub.co).
+## What was fixed
 
-## Features
+This started as an open-source link shortener. Reading the code and running it showed these problems. Each fix has a test, unless it says otherwise.
 
-- **URL Shortening:** Easily shorten long URLs with a click.
-- **Customizable URLs:** Customize the shortened URLs to your preference.
-- **User-Friendly Interface:** Intuitive and easy-to-use interface for quick link management.
-- **Analytics:** Track link analytics and statistics. (soon)
+| Problem                                                                                                                                                                  | Now                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| The home page sent the site owner's secret list id to every visitor. With that id in a cookie, a stranger could delete the owner's links, or take them all by signing in | The id never leaves the server, and a guest cookie cannot open a member's list |
+| `javascript:` and `data:` addresses were accepted                                                                                                                        | Only http and https                                                            |
+| Links lived in two databases. When two people asked for the same name, one of them could get the other's visitors                                                        | One database, and it decides who gets a name                                   |
+| After an edit, addresses with a `%` broke the page                                                                                                                       | Every address stays exactly as typed                                           |
+| The daily clean-up could be started by anyone if its secret was not set                                                                                                  | Closed without a secret                                                        |
+| "Sale" and "sale" were half the same link, and clicks were lost                                                                                                          | One link, all clicks counted                                                   |
+| The QR code held the long address, so scans were not counted and edits did not reach printed codes                                                                       | It holds the short link (checked in the browser)                               |
+| Guests could make endless links                                                                                                                                          | 30 an hour for each address                                                    |
+| Link previews were counted as clicks                                                                                                                                     | Only real visits count                                                         |
+| A link could point to another link of the same site, which can go round for ever                                                                                         | Refused                                                                        |
+| Every database query was written to the log, with people's data                                                                                                          | Removed (no automatic test)                                                    |
+| The site of every link was sent to Google to get its icon                                                                                                                | Removed (no automatic test)                                                    |
+| It needed a paid-type Redis service, Turso and two sign-in services before it could start                                                                                | It starts with a file on your computer                                         |
+| There were no tests                                                                                                                                                      | 21 tests on a real database                                                    |
 
-## Technologies Used
+## Run it on your computer
 
-- **Framework**: [Next.js](https://nextjs.org/)
-- **Database**: [Turso](https://turso.tech/)
-- **ORM**: [Drizzle](https://orm.drizzle.team/)
-- **Authentication**: [NextAuth.js](https://next-auth.js.org/)
-- **Redis**: [Upstash](https://upstash.com/)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com)
-- **UI Components**: [Shadcn-ui](https://ui.shadcn.com/)
-- **Deployment**: [Vercel](https://vercel.com)
+You need Node.js 22.
 
-## Running Locally
+```bash
+npm install
+cp .env.example .env.local
+npm run db:migrate
+npm run dev
+```
 
-1. Clone the repository
+In `.env.local`, set `NEXTAUTH_URL` to `http://localhost:3000` and make a `NEXTAUTH_SECRET` with the command written in that file. The rest can stay empty.
 
-   ```bash
-   git clone https://github.com/mehrabmp/cut-it
-   ```
+On your own computer you can sign in with any email. The sign-in link is printed in the terminal. This way of signing in does not exist on a real site.
 
-2. Install dependencies using pnpm
+## Put it online
 
-   ```bash
-   pnpm install
-   ```
+1. Make a free database at Turso. Put its address and token in `DATABASE_URL` and `DATABASE_TOKEN`, then run `npm run db:migrate`.
+2. Set `NEXTAUTH_URL` to your own address, and `NEXTAUTH_SECRET`.
+3. Add the keys of GitHub or Google sign-in.
+4. Call `/api/cron` once a day with the header `Authorization: Bearer <CRON_SECRET>` to remove old guest links.
 
-3. Copy the `.env.example` to `.env` and update the variables.
+## Checks
 
-   ```bash
-   cp .env.example .env
-   ```
+```bash
+npm test && npm run typecheck && npm run lint && npm run build
+```
 
-4. Start the development server
+GitHub runs the same checks on every push.
 
-   ```bash
-   pnpm run dev
-   ```
+## Limits
 
-5. Push the database schema
-
-   ```bash
-   pnpm run db:push
-   ```
-
-## How do I deploy this?
-
-Follow the deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
-
-## Contributing
-
-Contributions are welcome! Please open an issue if you have any questions or suggestions. Your contributions will be acknowledged. See the [contributing guide](./CONTRIBUTING.md) for more information.
+- Signing in with GitHub and Google, and the online Turso database, were not tested with real accounts.
+- The limit for guests uses the visitor's address as told by the hosting service. Without a proxy in front, a visitor can fake it.
+- Links are not checked against lists of dangerous sites. Add that before you open the site to everybody.
 
 ## License
 
-Licensed under the MIT License. Check the [LICENSE](./LICENSE) file for details.
+MIT, see [LICENSE](LICENSE). Based on [cut-it](https://github.com/mehrabmp/cut-it). The QR code part comes from qrcode.react (ISC).
